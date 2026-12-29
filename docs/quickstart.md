@@ -63,7 +63,7 @@ The app shows a pair of photos: a query encounter on the left and a candidate on
 | **Different** | W | The two photos show different individuals. |
 | **Unknown** | E | You cannot decide. The pair stays unanswered. |
 | **Previous** | A | Go back to the previous pair, for example to change an answer. |
-| **Next** | S | Go to the next pair without answering. |
+| **Next** | S | Go to the next unanswered pair without answering the current one. |
 | **Next encounter** / **Next body part** | – | Jump to the first unanswered pair of the next encounter (identification) or body part. Disabled as **Next group** for discovery and error detection. |
 | **Toggle heads left / right** | R / F | Show other head photos of the left or right individual. |
 | **Reset** | V | Show the original pair again. |
@@ -78,7 +78,7 @@ Pairs whose answer already follows from your previous answers are skipped automa
 
 ## Your answers
 
-The answers are saved after every click to `answers.csv` in the folder where the app is started. You can close the app at any time and continue later from where you left off. The file contains all proposed pairs with two additional columns:
+The answers are saved after every click to `answers.csv` in the folder where the app is started. You can close the app at any time. When you reopen it, the app starts at the first unanswered pair and skips saved answers as you move forward. Use **Previous** to revisit a saved answer. The file contains all proposed pairs with two additional columns:
 
 | Column | Content |
 |--------|---------|

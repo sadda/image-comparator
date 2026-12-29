@@ -27,7 +27,6 @@ class App:
         self.root.title("Image Comparator")
         self.dataset = dataset
         self.name = name
-        self.skip_filled = True
         self.closed = False
 
         # Load the verification data
@@ -44,7 +43,7 @@ class App:
 
         # Build UI
         self.idx = 0
-        self.idx_shown = 0
+        self.idx_shown = None
         self.increase = True
         self._build_ui()
         self._bind_keys()
@@ -241,7 +240,6 @@ class App:
         self._reset_i_lr()
 
     def next_group(self) -> None:
-        self.skip_filled = True
         column = self.dataset.next_column
         if column is None:
             return
@@ -290,19 +288,19 @@ class App:
     def _update_answer(self, answer_new: str) -> None:
         answer_old = self.answers.loc[self.idx, "answer"]
         answer, message = self.rules.update(self.idx, answer_old, answer_new)
-        self.answers.loc[self.idx, "answer"] = answer
+        self.answers.loc[self.idx, "answer"] = None if answer == ANS_UNK else answer
         if message is not None:
             messagebox.showinfo("Info", message)
 
     def _answer_empty(self) -> bool:
-        answer = self.answers.iloc[self.idx]["answer"]
+        answer = self.answers.at[self.idx, "answer"]
         return pd.isnull(answer) or answer == ""
 
     def _skip_plotting(self) -> bool:
-        if self.skip_filled:
-            return self.rules.answer_exists(self.idx) or not self._answer_empty()
-        else:
-            return self.rules.answer_exists(self.idx) and self._answer_empty()
+        # Previous can revisit saved answers for editing. Inferred pairs stay hidden in both directions.
+        if not self._answer_empty():
+            return self.increase
+        return self.rules.answer_exists(self.idx)
 
     def load_image_database(self, i: int | None = None) -> Image.Image:
         assert self.dataset.database is not None
@@ -348,8 +346,8 @@ class App:
         # Move to the first row which should be shown. A loop and not recursion, which fails for long skips.
         while True:
             if not (0 <= self.idx < len(self.answers)):
-                if self.skip_filled:
-                    messagebox.showinfo("Info", "All turtles were identified. Either delete some rows in answers.csv or the whole file.")
+                if self.idx_shown is None:
+                    messagebox.showinfo("Info", "There are no pairs left to review.")
                 self._close()
                 return
 
@@ -380,9 +378,6 @@ class App:
         self._show_image(img2, "r")
         self._update_encounter_labels()
 
-        # TODO: after the first displayed row, answered rows are shown again when moving forward.
-        # In a resumed session, one unanswered row forces the user to go through all answered rows again.
-        self.skip_filled = False
         self._set_text()
         self._reset_i_lr()
 
