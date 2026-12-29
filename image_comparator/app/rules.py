@@ -65,16 +65,20 @@ class QueryQueryRules:
             return True
 
         # Rule 2: the clusters of the identities are connected by a "different" answer
+        return self._different_pair(a, b) is not None
+
+    def _different_pair(self, a: str, b: str, exclude_idx: int | None = None) -> int | None:
         comp_a = nx.node_connected_component(self.G_same, a)
         comp_b = nx.node_connected_component(self.G_same, b)
         mask_diff = self.answers["answer"] == ANS_NEG
-        for u, v in zip(self.identity1[mask_diff], self.identity2[mask_diff]):
+        if exclude_idx is not None:
+            mask_diff &= self.answers.index != exclude_idx
+        for i, u, v in zip(self.answers.index[mask_diff], self.identity1[mask_diff], self.identity2[mask_diff]):
             if (u in comp_a and v in comp_b) or (v in comp_a and u in comp_b):
-                return True
-        return False
+                return i
+        return None
 
     def update(self, idx: int, answer_old: str, answer_new: str) -> tuple[str, str | None]:
-        # TODO: the whole logic will break if A-B same, B-C different, A-C different and the user changes B-C to same
         a = self.identity1.iloc[idx]
         b = self.identity2.iloc[idx]
         if answer_new == answer_old:
@@ -84,6 +88,9 @@ class QueryQueryRules:
             # No message is needed since the identities are already the same
             if nx.has_path(self.G_same, a, b):
                 return answer_old, None
+            conflict = self._different_pair(a, b, exclude_idx=idx)
+            if conflict is not None:
+                return answer_old, f"Pair {conflict + 1} marks these groups as different. Change that answer first."
             self.G_same.add_edge(a, b)
         elif answer_old == ANS_POS:
             self.G_same.remove_edge(a, b)
